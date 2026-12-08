@@ -164,8 +164,19 @@ body.comic-on #nbanner{z-index:28}
 #cmNote{font-size:clamp(10px,2.6vh,12px);min-height:14px;color:#ffd54f;font-weight:700;line-height:1.2}
 #cmStage{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;container-type:size;touch-action:none}
 #cmBook{position:relative;width:100%;width:min(100cqw,calc(100cqh * 1.7768));aspect-ratio:1672/941;perspective:1400px}
-.pg{position:absolute;inset:0;z-index:1;border-radius:clamp(6px,1.4vh,12px);overflow:hidden;background:#fff6e0;box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.14);transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+.pg{position:absolute;inset:0;z-index:1;border-radius:clamp(6px,1.4vh,12px);overflow:hidden;background:#fff6e0;box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.14);transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pg img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+.pg .cam{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .95s cubic-bezier(.45,0,.2,1)}
+.pg .brt{position:absolute;inset:0;animation:cmBreath 8s ease-in-out infinite alternate}
+.pg:nth-child(even) .brt{animation-name:cmBreath2}
+@keyframes cmBreath{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.035) translate3d(-.7%,.5%,0)}}
+@keyframes cmBreath2{from{transform:scale(1.03) translate3d(.6%,-.4%,0)}to{transform:scale(1) translate3d(0,0,0)}}
+.pg .vg,.pg .lt{position:absolute;inset:0;pointer-events:none}
+.pg .vg{background:radial-gradient(ellipse at 50% 50%,transparent 56%,rgba(12,6,30,.42) 100%)}
+.pg .lt{background:radial-gradient(ellipse 62% 52% at 24% 14%,rgba(255,214,140,.32),transparent 70%);opacity:.25;animation:cmLight 6s ease-in-out infinite alternate}
+@keyframes cmLight{to{opacity:.85}}
+.pg.miss .cam,.pg.miss .vg,.pg.miss .lt{display:none}
+@media (prefers-reduced-motion:reduce){.pg .brt,.pg .lt{animation:none}.pg .cam{transition:none}}
 .pg.out{z-index:2;animation:cmOut .42s cubic-bezier(.45,.05,.55,.95) forwards}
 .pg.in{z-index:2;animation:cmIn .42s cubic-bezier(.45,.05,.55,.95) forwards}
 @keyframes cmOut{0%{transform:rotateY(0);opacity:1}75%{opacity:1}100%{transform:rotateY(-105deg);opacity:0}}
@@ -1027,41 +1038,50 @@ $('again').onclick=()=>{if(NET.on){try{NET.peer&&NET.peer.destroy()}catch(e){}lo
 {const _sv=serve;serve=function(ch,st,pl){const n=S.served,sc=S.score,od=S.orders.map(o=>o.id);_sv(ch,st,pl);
   if(NET.on&&NET.role==='host'&&ch.sp==='ashish'&&S.served>n)netSend({t:'srv',id:od.find(id=>!S.orders.some(o=>o.id===id)),pts:S.score-sc})}}
 /* ============ v22: COMIC STORY VIEWER (before each level) + co-op ready sync ============ */
-const CM={on:false,lv:1,i:0,busy:false,mine:false,peer:0,left:0,mode:'local',guide:false,el:null,x0:0,y0:0,t0:0,id:null};
+const CM={bt:0,tf:0,rm:false,on:false,lv:1,i:0,busy:false,mine:false,peer:0,left:0,mode:'local',guide:false,el:null,x0:0,y0:0,t0:0,id:null};
 /* pages per level are data-driven: add/remove rows (files story_<level>_<page>.png) */
+const CMF=[.5,.5,1]; /* beats = camera focus [centerX,centerY,zoom] in page fractions; last beat = full frame */
 const CMD={
 1:{name:'A Dream Begins',pages:[
- ['Home After a Long Shift','Bubbles trudges home after another long, low-paid shift. Sue has a huge surprise!'],
- ['Baby News!','Sue holds up tiny booties: they are going to be parents! The savings jar is almost empty, though.'],
- ['Empty Jar, Full Hearts','How will they afford everything the baby needs? Bubbles dreams of a job of his own. Sue: "Come eat."'],
- ['A Spark of an Idea','Sue\u2019s cooking is magic. Everyone in town would love it. Could they open their own restaurant?'],
- ['Opening Day','Every last coin goes into the dream. Kitchen Chaos opens its doors!']]},
+ ['Home After a Long Shift','Bubbles trudges home after another long, low-paid shift. Sue has a huge surprise!',[[.17,.5,1.7],[.5,.5,1.7],[.83,.5,1.7],CMF]],
+ ['Baby News!','Sue holds up tiny booties: they are going to be parents! The savings jar is almost empty, though.',[[.5,.27,1.12],[.3,.75,1.6],[.8,.75,1.9],CMF]],
+ ['Empty Jar, Full Hearts','How will they afford everything the baby needs? Bubbles dreams of a job of his own. Sue: "Come eat."',[[.16,.25,2],[.67,.25,1.45],[.25,.75,1.9],[.75,.75,1.9],CMF]],
+ ['A Spark of an Idea','Sue\u2019s cooking is magic. Everyone in town would love it. Could they open their own restaurant?',[[.23,.25,1.9],[.73,.25,1.9],[.5,.75,1.12],CMF]],
+ ['Opening Day','Every last coin goes into the dream. Kitchen Chaos opens its doors!',[[.22,.25,1.9],[.22,.75,1.9],[.72,.5,1.6],CMF]]]},
 2:{name:'Soda Rush',pages:[
- ['The Soda Rush','The line stretches down the street. Everyone wants fizzy soda with their burgers. Time for the new Soda Fountain!'],
- ['A Hungry Boss','A lion mafia boss takes one bite of a Kitchen Chaos burger and can\u2019t believe it.'],
- ['An Offer They Can\u2019t Refuse','Don Leone\u2019s crew bundles the chefs and their equipment into a limousine bound for the palace.'],
- ['The Royal Wedding','The boss\u2019s daughter is getting married today, and ONLY Bubbles and Sue are cooking!'],
- ['The Freedom Deal','Feed every wedding guest and they walk free. Deal, chefs!']]},
+ ['The Soda Rush','The line stretches down the street. Everyone wants fizzy soda with their burgers. Time for the new Soda Fountain!',[[.5,.25,1.12],[.25,.75,1.9],[.75,.75,1.9],CMF]],
+ ['A Hungry Boss','A lion mafia boss takes one bite of a Kitchen Chaos burger and can\u2019t believe it.',[[.2,.5,1.7],[.7,.23,1.55],[.7,.74,1.55],CMF]],
+ ['An Offer They Can\u2019t Refuse','Don Leone\u2019s crew bundles the chefs and their equipment into a limousine bound for the palace.',[[.27,.25,1.8],[.77,.25,1.9],[.22,.75,1.9],[.72,.75,1.9],CMF]],
+ ['The Royal Wedding','The boss\u2019s daughter is getting married today, and ONLY Bubbles and Sue are cooking!',[[.28,.25,1.75],[.78,.25,1.9],[.5,.75,1.12],CMF]],
+ ['The Freedom Deal','Feed every wedding guest and they walk free. Deal, chefs!',[[.23,.25,1.9],[.23,.75,1.9],[.74,.5,1.6],CMF]]]},
 3:{name:'Spooky Castle',pages:[
- ['A Golden Invitation','Free at last! A golden envelope waits at the door: a Grand Cooking Competition with a prize big enough for the baby\u2019s future.'],
- ['The Spooky Castle','Deep in a misty forest, a castle looms, and the rival chefs are already waiting at the gate.'],
- ['Ten Minutes on the Clock','The bat host welcomes the chefs. A sneaky raccoon eyes the forbidden cookbook.'],
- ['Don\u2019t Touch That Book!','Too late! The raccoon reads aloud and green smoke pours out of the glowing book.'],
- ['Skeletons Awaken','Hungry skeletons rise from the floor, and the rival chefs run for their lives!'],
- ['Feast & Ice Cream','Only delicious feasts and sweet ice cream will calm them. The bat host hands over his Ice Cream Machine!']]}};
+ ['A Golden Invitation','Free at last! A golden envelope waits at the door: a Grand Cooking Competition with a prize big enough for the baby\u2019s future.',[[.22,.5,1.7],[.72,.25,1.55],[.72,.75,1.55],CMF]],
+ ['The Spooky Castle','Deep in a misty forest, a castle looms, and the rival chefs are already waiting at the gate.',[[.5,.25,1.12],[.25,.75,1.9],[.75,.75,1.9],CMF]],
+ ['Ten Minutes on the Clock','The bat host welcomes the chefs. A sneaky raccoon eyes the forbidden cookbook.',[[.28,.25,1.75],[.78,.25,1.9],[.21,.75,1.9],[.72,.75,1.75],CMF]],
+ ['Don\u2019t Touch That Book!','Too late! The raccoon reads aloud and green smoke pours out of the glowing book.',[[.26,.25,1.9],[.76,.25,1.9],[.5,.75,1.12],CMF]],
+ ['Skeletons Awaken','Hungry skeletons rise from the floor, and the rival chefs run for their lives!',[[.22,.25,1.9],[.22,.75,1.9],[.73,.5,1.6],CMF]],
+ ['Feast & Ice Cream','Only delicious feasts and sweet ice cream will calm them. The bat host hands over his Ice Cream Machine!',[[.15,.25,2],[.66,.25,1.4],[.2,.75,1.9],[.7,.75,1.7],CMF]]]}};
+const CM_BEAT_MS=1800,CM_BEAT_DEFAULT=[[.28,.3,1.7],[.72,.3,1.7],[.5,.75,1.5],CMF]; /* ~1.8s per beat */
 const cmN=()=>CMD[CM.lv].pages.length,cmSrc=(l,i)=>'story_'+l+'_'+(i+1)+'.png';
 function cmPre(l,i){if(CMD[l]&&i>=0&&i<CMD[l].pages.length)new Image().src=cmSrc(l,i)}
-function cmPage(l,i){const p=CMD[l].pages[i],el=document.createElement('div'),im=new Image(),fb=document.createElement('div');el.className='pg';
-  im.decoding='async';im.draggable=false;im.alt=p[0]+'. '+p[1];im.onerror=()=>el.classList.add('miss');im.src=cmSrc(l,i);
+function cmPage(l,i){const p=CMD[l].pages[i],el=document.createElement('div'),cam=document.createElement('div'),br=document.createElement('div'),im=new Image(),fb=document.createElement('div'),vg=document.createElement('div'),lt=document.createElement('div');el.className='pg';cam.className='cam';br.className='brt';vg.className='vg';lt.className='lt';
+  im.decoding='async';im.draggable=false;im.alt=p[0]+'. '+p[1];im.onerror=()=>{el.classList.add('miss');if(CM.el===el)cmBeatStop()};im.src=cmSrc(l,i);
   fb.className='fb';fb.innerHTML='<div class="fe">\ud83d\udcd6</div><b class="ft"></b><p class="fp"></p><small></small>';
   fb.children[1].textContent=p[0];fb.children[2].textContent=p[1];fb.children[3].textContent=cmSrc(l,i)+' not found yet';
-  el.appendChild(im);el.appendChild(fb);return el}
+  br.appendChild(im);cam.appendChild(br);el.appendChild(cam);el.appendChild(fb);el.appendChild(vg);el.appendChild(lt);return el}
+/* panel-by-panel camera: one chained timeout (never stacks); stopped on page turn / skip / close; never auto-turns the page */
+function cmCam(b){const z=b[2],mx=(z-1)*50;let tx=(.5-b[0])*z*100,ty=(.5-b[1])*z*100;tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-mx,Math.min(mx,ty));return 'translate3d('+tx.toFixed(2)+'%,'+ty.toFixed(2)+'%,0) scale('+z+')'}
+function cmBeatStop(){if(CM.bt){clearTimeout(CM.bt);CM.bt=0}}
+function cmBeats(el,idx,delay){cmBeatStop();if(CM.rm||!CM.on||el.classList.contains('miss'))return;
+  const cam=el.firstChild,bs=CMD[CM.lv].pages[idx][2]||CM_BEAT_DEFAULT;let k=0;
+  const step=()=>{CM.bt=0;if(!CM.on||CM.el!==el||el.classList.contains('miss'))return;cam.style.transform=cmCam(bs[k]);k++;if(k<bs.length)CM.bt=setTimeout(step,CM_BEAT_MS)};
+  CM.bt=setTimeout(step,delay)}
 function cmLvUi(n){document.querySelectorAll('.lv').forEach(x=>x.classList.toggle('on',+x.dataset.l===n));$('lvname').textContent=LVN[n]}
-function comicOpen(l,mode){CM.on=true;CM.lv=l;CM.i=0;CM.busy=false;CM.mine=false;CM.left=0;CM.mode=mode;
+function comicOpen(l,mode){cmBeatStop();clearTimeout(CM.tf);CM.rm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);CM.on=true;CM.lv=l;CM.i=0;CM.busy=false;CM.mine=false;CM.left=0;CM.mode=mode;
   $('net').style.display='none';$('ov').style.display='none';document.body.classList.add('comic-on');$('comic').style.display='flex';
   $('cmTitle').textContent='Chapter '+l+' \u00b7 '+CMD[l].name;
   const d=$('cmDots');d.innerHTML='';for(let k=0;k<cmN();k++)d.appendChild(document.createElement('i'));
-  const bk=$('cmBook');bk.innerHTML='';CM.el=cmPage(l,0);bk.appendChild(CM.el);cmPre(l,1);cmPre(l,2);cmUi()}
+  const bk=$('cmBook');bk.innerHTML='';CM.el=cmPage(l,0);bk.appendChild(CM.el);cmPre(l,1);cmPre(l,2);cmUi();cmBeats(CM.el,0,350)}
 function cmUi(){const n=cmN(),last=CM.i===n-1,nx=$('cmNext'),online=CM.mode==='online',pr=online&&CM.peer===CM.lv;
   [...$('cmDots').children].forEach((x,k)=>x.classList.toggle('on',k===CM.i));$('cmCount').textContent=(CM.i+1)+' / '+n;
   $('cmBack').style.visibility=CM.i>0&&!CM.mine?'visible':'hidden';$('cmSkip').style.visibility=last||CM.mine?'hidden':'visible';
@@ -1071,10 +1091,10 @@ function cmUi(){const n=cmN(),last=CM.i===n-1,nx=$('cmNext'),online=CM.mode==='o
   $('cmNote').textContent=online&&CM.left?'Partner disconnected':pr?'Partner is ready \u2714':'';}
 function cmSfx(){try{const a=ac();if(a&&sfxOn)grain(a,1400,.9,.035,.03,.16,4200)}catch(e){}}
 function cmTo(k){if(!CM.on||CM.busy||CM.mine||k<0||k>=cmN()||k===CM.i)return;
-  const fwd=k>CM.i,bk=$('cmBook'),old=CM.el,nw=cmPage(CM.lv,k);CM.busy=true;CM.i=k;CM.el=nw;
+  cmBeatStop();const fwd=k>CM.i,bk=$('cmBook'),old=CM.el,nw=cmPage(CM.lv,k);CM.busy=true;CM.i=k;CM.el=nw;
   if(fwd){bk.insertBefore(nw,old);old.classList.add('out')}else{nw.classList.add('in');bk.appendChild(nw)}
   cmSfx();cmPre(CM.lv,k+1);cmUi();
-  setTimeout(()=>{old.remove();nw.classList.remove('in');CM.busy=false},450)}
+  clearTimeout(CM.tf);CM.tf=setTimeout(()=>{old.remove();nw.classList.remove('in');CM.busy=false;cmBeats(nw,k,250)},450)}
 function cmFwd(){if(CM.i<cmN()-1)cmTo(CM.i+1)}
 function cmNext(){if(CM.i>=cmN()-1)cmReady();else cmTo(CM.i+1)}
 function cmSkip(){if(!CM.mine)cmTo(cmN()-1)}
@@ -1082,7 +1102,7 @@ function cmReady(){if(!CM.on||CM.mine||CM.i!==cmN()-1)return;
   if(CM.mode==='online'){if(CM.left)return;CM.mine=true;netSend({t:'comic_ready',lv:CM.lv});cmUi();cmCheck()}else cmStart()}
 function cmCheck(){if(CM.on&&CM.mine&&CM.peer===CM.lv)cmStart()}
 function comicPeer(l){CM.peer=l;if(CM.on){cmUi();cmCheck()}}
-function cmStart(){const mode=CM.mode;CM.on=false;CM.mine=false;CM.peer=0;CM.busy=false;$('comic').style.display='none';document.body.classList.remove('comic-on');down.clear();tapped.clear();
+function cmStart(){const mode=CM.mode;cmBeatStop();clearTimeout(CM.tf);CM.on=false;CM.mine=false;CM.peer=0;CM.busy=false;$('comic').style.display='none';document.body.classList.remove('comic-on');down.clear();tapped.clear();
   if(mode==='online')netGo();else if(!CM.guide){CM.guide=true;$('ov').style.display='flex'}else{setRunning(true);hud()}}
 function cmKey(c,e){if(['Space','Enter','ArrowLeft','ArrowRight','Escape'].includes(c))e.preventDefault();
   if(c==='ArrowRight'||c==='KeyD'||c==='Space'||c==='Enter')cmNext();else if(c==='ArrowLeft'||c==='KeyA')cmTo(CM.i-1);else if(c==='Escape')cmSkip()}
